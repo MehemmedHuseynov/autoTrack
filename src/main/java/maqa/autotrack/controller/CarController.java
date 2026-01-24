@@ -16,10 +16,6 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
-/**
- * Maşın əməliyyatları endpoint-ləri
- *  Bütün endpoint-lər JWT token tələb edir!
- */
 @RestController
 @RequestMapping("/api/cars")
 @RequiredArgsConstructor

@@ -1,131 +1,206 @@
 package maqa.autotrack.controller;
 
-import maqa.autotrack.dto.request.*;
-import maqa.autotrack.dto.Response.ApiResponse;
-import maqa.autotrack.dto.Response.AuthResponse;
-import maqa.autotrack.dto.request.*;
-import maqa.autotrack.service.AuthService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import maqa.autotrack.dto.Response.AuthResponse;
+import maqa.autotrack.dto.request.*;
+import maqa.autotrack.service.AuthService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 /**
  * Authentication və Authorization endpoint-ləri
- * Bu endpoint-lər PUBLIC-dir (token tələb etmir)
+ * PUBLIC endpoint-lər: register, login, verify, forgot, reset
  */
 @RestController
 @RequestMapping("/api/auth")
 @RequiredArgsConstructor
-@Tag(name = "Authentication", description = "Kullanıcı qeydiyyatı, giriş və şifrə əməliyyatları")
+@Tag(name = "Authentication", description = "Qeydiyyat, giriş və şifrə əməliyyatları")
 public class AuthController {
 
     private final AuthService authService;
 
-    /**
-     * Yeni istifadəçi qeydiyyatı
-     * POST /api/auth/register
-     */
     @PostMapping("/register")
     @Operation(
-            summary = "Yeni istifadəçi qeydiyyatı",
-            description = "Email və şifrə ilə qeydiyyatdan keçin. Email-ə 6 rəqəmli doğrulama kodu göndəriləcək."
+            summary = "Register",
+            description = "Email və şifrə ilə qeydiyyat. Email-ə 6 rəqəmli doğrulama kodu göndərilir."
     )
-    public ResponseEntity<ApiResponse> register(@Valid @RequestBody RegisterRequest request) {
-        ApiResponse response = authService.register(request);
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "201",
+                    description = "Created",
+                    content = @Content(schema = @Schema(implementation = maqa.autotrack.dto.Response.ApiResponse.class))
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "400",
+                    description = "Validation / Bad Request",
+                    content = @Content(schema = @Schema(implementation = maqa.autotrack.dto.Response.ApiResponse.class))
+            )
+    })
+    public ResponseEntity<maqa.autotrack.dto.Response.ApiResponse> register(@Valid @RequestBody RegisterRequest request) {
+        maqa.autotrack.dto.Response.ApiResponse response = authService.register(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
-    /**
-     * Email doğrulama
-     * POST /api/auth/verify-email
-     */
     @PostMapping("/verify-email")
     @Operation(
-            summary = "Email doğrulama",
-            description = "Email-ə göndərilən 6 rəqəmli kodu daxil edərək hesabı aktivləşdirin."
+            summary = "Verify Email",
+            description = "Email-ə göndərilən 6 rəqəmli kodu daxil edərək hesabı aktivləşdirir."
     )
-    public ResponseEntity<ApiResponse> verifyEmail(@Valid @RequestBody VerifyEmailRequest request) {
-        ApiResponse response = authService.verifyEmail(request);
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "200",
+                    description = "OK",
+                    content = @Content(schema = @Schema(implementation = maqa.autotrack.dto.Response.ApiResponse.class))
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "400",
+                    description = "Invalid / Expired code",
+                    content = @Content(schema = @Schema(implementation = maqa.autotrack.dto.Response.ApiResponse.class))
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "404",
+                    description = "User not found",
+                    content = @Content(schema = @Schema(implementation = maqa.autotrack.dto.Response.ApiResponse.class))
+            )
+    })
+    public ResponseEntity<maqa.autotrack.dto.Response.ApiResponse> verifyEmail(@Valid @RequestBody VerifyEmailRequest request) {
+        maqa.autotrack.dto.Response.ApiResponse response = authService.verifyEmail(request);
         return ResponseEntity.ok(response);
     }
 
-    /**
-     * Doğrulama kodunu yenidən göndər
-     * POST /api/auth/resend-code
-     */
     @PostMapping("/resend-code")
     @Operation(
-            summary = "Doğrulama kodunu yenidən göndər",
-            description = "Əgər kod gəlməyibsə və ya müddəti dolubsa, yeni kod tələb edin."
+            summary = "Resend verification code",
+            description = "Kod gəlməyibsə və ya vaxtı bitibsə yeni doğrulama kodu göndərir."
     )
-    public ResponseEntity<ApiResponse> resendVerificationCode(
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "200",
+                    description = "OK",
+                    content = @Content(schema = @Schema(implementation = maqa.autotrack.dto.Response.ApiResponse.class))
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "400",
+                    description = "Bad Request",
+                    content = @Content(schema = @Schema(implementation = maqa.autotrack.dto.Response.ApiResponse.class))
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "404",
+                    description = "User not found",
+                    content = @Content(schema = @Schema(implementation = maqa.autotrack.dto.Response.ApiResponse.class))
+            )
+    })
+    public ResponseEntity<maqa.autotrack.dto.Response.ApiResponse> resendVerificationCode(
             @Valid @RequestBody ResendVerificationRequest request) {
-        ApiResponse response = authService.resendVerificationCode(request);
+        maqa.autotrack.dto.Response.ApiResponse response = authService.resendVerificationCode(request);
         return ResponseEntity.ok(response);
     }
 
-    /**
-     * İstifadəçi girişi
-     * POST /api/auth/login
-     */
     @PostMapping("/login")
     @Operation(
-            summary = "İstifadəçi girişi",
-            description = "Email və şifrə ilə giriş edin. JWT token qaytarılacaq."
+            summary = "Login",
+            description = "Email və şifrə ilə giriş. JWT token qaytarır."
     )
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "200",
+                    description = "OK",
+                    content = @Content(schema = @Schema(implementation = AuthResponse.class))
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "400",
+                    description = "Validation error",
+                    content = @Content(schema = @Schema(implementation = maqa.autotrack.dto.Response.ApiResponse.class))
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "401",
+                    description = "Wrong credentials",
+                    content = @Content(schema = @Schema(implementation = maqa.autotrack.dto.Response.ApiResponse.class))
+            )
+    })
     public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request) {
         AuthResponse response = authService.login(request);
         return ResponseEntity.ok(response);
     }
 
-    /**
-     * Şifrəmi unutdum
-     * POST /api/auth/forgot-password
-     */
     @PostMapping("/forgot-password")
     @Operation(
-            summary = "Şifrəmi unutdum",
-            description = "Email-ə şifrə sıfırlama linki göndərilir."
+            summary = "Forgot password",
+            description = "Email-ə şifrə sıfırlama linki göndərir (Gmail SMTP)."
     )
-    public ResponseEntity<ApiResponse> forgotPassword(
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "200",
+                    description = "OK",
+                    content = @Content(schema = @Schema(implementation = maqa.autotrack.dto.Response.ApiResponse.class))
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "400",
+                    description = "Validation error",
+                    content = @Content(schema = @Schema(implementation = maqa.autotrack.dto.Response.ApiResponse.class))
+            )
+    })
+    public ResponseEntity<maqa.autotrack.dto.Response.ApiResponse> forgotPassword(
             @Valid @RequestBody ForgotPasswordRequest request) {
-        ApiResponse response = authService.forgotPassword(request);
+        maqa.autotrack.dto.Response.ApiResponse response = authService.forgotPassword(request);
         return ResponseEntity.ok(response);
     }
 
-    /**
-     * Şifrəni sıfırla (token ilə)
-     * POST /api/auth/reset-password
-     */
     @PostMapping("/reset-password")
     @Operation(
-            summary = "Şifrəni sıfırla",
-            description = "Email-dən gələn token ilə yeni şifrə təyin edin."
+            summary = "Reset password",
+            description = "Email-dən gələn token ilə yeni şifrə təyin edir."
     )
-    public ResponseEntity<ApiResponse> resetPassword(
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "200",
+                    description = "OK",
+                    content = @Content(schema = @Schema(implementation = maqa.autotrack.dto.Response.ApiResponse.class))
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "400",
+                    description = "Invalid/Expired token or validation error",
+                    content = @Content(schema = @Schema(implementation = maqa.autotrack.dto.Response.ApiResponse.class))
+            )
+    })
+    public ResponseEntity<maqa.autotrack.dto.Response.ApiResponse> resetPassword(
             @Valid @RequestBody ResetPasswordRequest request) {
-        ApiResponse response = authService.resetPassword(request);
+        maqa.autotrack.dto.Response.ApiResponse response = authService.resetPassword(request);
         return ResponseEntity.ok(response);
     }
 
-    /**
-     * Şifrəni dəyiş (login olmuş istifadəçi üçün)
-     * POST /api/auth/change-password
-     * Bu endpoint TOKEN tələb edir!
-     */
     @PostMapping("/change-password")
     @Operation(
-            summary = "Şifrəni dəyiş",
-            description = "Login olmuş istifadəçi üçün. Köhnə şifrəni daxil edərək yeni şifrə təyin edin. " +
-                    "⚠️ Bu endpoint JWT token tələb edir!"
+            summary = "Change password",
+            description = "Login olmuş istifadəçi üçün köhnə şifrə + yeni şifrə ilə dəyişir (JWT tələb edir)."
     )
-    public ResponseEntity<ApiResponse> changePassword(
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "200",
+                    description = "OK",
+                    content = @Content(schema = @Schema(implementation = maqa.autotrack.dto.Response.ApiResponse.class))
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "400",
+                    description = "Bad request (wrong old password etc.)",
+                    content = @Content(schema = @Schema(implementation = maqa.autotrack.dto.Response.ApiResponse.class))
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "401",
+                    description = "Unauthorized",
+                    content = @Content(schema = @Schema(implementation = maqa.autotrack.dto.Response.ApiResponse.class))
+            )
+    })
+    public ResponseEntity<maqa.autotrack.dto.Response.ApiResponse> changePassword(
             @Valid @RequestBody ChangePasswordRequest request) {
-        ApiResponse response = authService.changePassword(request);
+        maqa.autotrack.dto.Response.ApiResponse response = authService.changePassword(request);
         return ResponseEntity.ok(response);
     }
 }

@@ -31,47 +31,25 @@ public class SwaggerConfig {
                         .description("""
                                 **autoTrack REST API Documentation**
                                 
-                                Bu API avtomobil izleme sistemi ucun hazirlanib.
-                                
                                 === Istifade Qaydasi ===
-                                1. `/api/auth/register` ile qeydiyyatdan kecin
-                                2. Email-e gonderilen 6 reqemli kodu `/api/auth/verify-email` ile tesdiqleyin
-                                3. `/api/auth/login` ile giris edin ve JWT token alin
-                                4. Swagger-da sag yuxaridaki **Authorize** duymesine basin
-                                5. Token-i daxil edin (yalniz token, "Bearer" yazmayin)
-                                6. Artiq butun endpoint-lerden istifade ede bilersiniz
+                                1) `/api/auth/register` ile qeydiyyat
+                                2) `/api/auth/verify-email` ile email tesdiqi
+                                3) `/api/auth/login` ile JWT token alin
+                                4) Swagger -> **Authorize** -> `Bearer <token>` formatinda daxil edin
                                 
-                                === Xarici Cihazlardan Erisim ===
-                                - Backend URL: %s
-                                - CORS aktivdir, frontend ferqli cihazlardan qosula biler
+                                Backend URL: %s
                                 """.formatted(serverUrl))
-                        .contact(new Contact()
-                                .name("autoTrack Team")
-                                .email("info@autotrack.com")
-                                .url("https://autotrack.com"))
-                        .license(new License()
-                                .name("MIT License")
-                                .url("https://opensource.org/licenses/MIT")))
-
-
-                .servers(List.of(
-                        new Server()
-                                .url(serverUrl)
-                                .description("Backend Server (Network Accessible)")
-                ))
-
-
-                .addSecurityItem(new SecurityRequirement()
-                        .addList(securitySchemeName))
-
-
-                .components(new Components()
-                        .addSecuritySchemes(securitySchemeName,
-                                new SecurityScheme()
-                                        .name(securitySchemeName)
-                                        .type(SecurityScheme.Type.HTTP)
-                                        .scheme("bearer")
-                                        .bearerFormat("JWT")
-                                        .description("JWT token-i buraya daxil edin (yalniz token deyerini)")));
+                        .contact(new Contact().name("autoTrack Team").email("info@autotrack.com"))
+                        .license(new License().name("MIT License").url("https://opensource.org/licenses/MIT"))
+                )
+                .servers(List.of(new Server().url(serverUrl).description("Backend Server")))
+                .addSecurityItem(new SecurityRequirement().addList(securitySchemeName))
+                .components(new Components().addSecuritySchemes(securitySchemeName,
+                        new SecurityScheme()
+                                .name(securitySchemeName)
+                                .type(SecurityScheme.Type.HTTP)
+                                .scheme("bearer")
+                                .bearerFormat("JWT")
+                                .description("Authorize: Bearer <token>")));
     }
 }

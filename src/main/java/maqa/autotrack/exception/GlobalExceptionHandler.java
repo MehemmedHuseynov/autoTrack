@@ -1,6 +1,9 @@
 package maqa.autotrack.exception;
 
+import jakarta.servlet.http.HttpServletRequest;
+import lombok.extern.slf4j.Slf4j;
 import maqa.autotrack.dto.Response.ApiResponse;
+import maqa.autotrack.dto.Response.ErrorResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -9,72 +12,68 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
-import java.util.HashMap;
-import java.util.Map;
+import java.time.Instant;
+import java.util.List;
 
-/**
- * Tüm controller'lardan fırlatılan exception'ları yakalar ve uygun yanıt döner.
- * @RestControllerAdvice: Global exception handling için.
- */
 @RestControllerAdvice
+@Slf4j
 public class GlobalExceptionHandler {
 
     @ExceptionHandler(ResourceNotFoundException.class)
-    public ResponseEntity<ApiResponse> handleResourceNotFound(ResourceNotFoundException ex) {
-        return ResponseEntity
-                .status(HttpStatus.NOT_FOUND)
-                .body(ApiResponse.error(ex.getMessage()));
+    public ResponseEntity<ErrorResponse> handleResourceNotFound(ResourceNotFoundException ex,
+                                                                HttpServletRequest request) {
+        return buildError(HttpStatus.NOT_FOUND, ex.getMessage(), request.getRequestURI(), null);
     }
 
-    /**
-     * Geçersiz (400)
-     */
     @ExceptionHandler(BadRequestException.class)
-    public ResponseEntity<ApiResponse> handleBadRequest(BadRequestException ex) {
-        return ResponseEntity
-                .status(HttpStatus.BAD_REQUEST)
-                .body(ApiResponse.error(ex.getMessage()));
+    public ResponseEntity<ErrorResponse> handleBadRequest(BadRequestException ex,
+                                                          HttpServletRequest request) {
+        return buildError(HttpStatus.BAD_REQUEST, ex.getMessage(), request.getRequestURI(), null);
     }
 
-    /**
-     * Yanlış şifre/email hatası (401)
-     */
     @ExceptionHandler(BadCredentialsException.class)
-    public ResponseEntity<ApiResponse> handleBadCredentials(BadCredentialsException ex) {
-        return ResponseEntity
-                .status(HttpStatus.UNAUTHORIZED)
-                .body(ApiResponse.error("Email veya parol sefdir"));
+    public ResponseEntity<ErrorResponse> handleBadCredentials(BadCredentialsException ex,
+                                                              HttpServletRequest request) {
+        return buildError(HttpStatus.UNAUTHORIZED, "Email veya parol sefdir", request.getRequestURI(), null);
     }
 
-    /**
-     * Validation hataları (400)
-     * DTO'lardaki @NotBlank, @Email gibi annotation'lar ihlal edildiğinde
-     */
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<Map<String, Object>> handleValidationErrors(MethodArgumentNotValidException ex) {
-        Map<String, String> errors = new HashMap<>();
+    public ResponseEntity<ErrorResponse> handleValidationErrors(MethodArgumentNotValidException ex,
+                                                                HttpServletRequest request) {
 
-        ex.getBindingResult().getAllErrors().forEach(error -> {
-            String fieldName = ((FieldError) error).getField();
-            String errorMessage = error.getDefaultMessage();
-            errors.put(fieldName, errorMessage);
-        });
+        List<ErrorResponse.FieldViolation> violations = ex.getBindingResult()
+                .getFieldErrors()
+                .stream()
+                .map(err -> ErrorResponse.FieldViolation.builder()
+                        .field(err.getField())
+                        .message(err.getDefaultMessage())
+                        .build())
+                .toList();
 
-        Map<String, Object> response = new HashMap<>();
-        response.put("success", false);
-        response.put("message", "Validasyon xetasi");
-        response.put("errors", errors);
-
-        return ResponseEntity
-                .status(HttpStatus.BAD_REQUEST)
-                .body(response);
+        return buildError(HttpStatus.BAD_REQUEST, "Validasyon xetasi", request.getRequestURI(), violations);
     }
 
     @ExceptionHandler(Exception.class)
-    public ResponseEntity<ApiResponse> handleGlobalException(Exception ex) {
-        ex.printStackTrace(); // Log için (production'da logger kullanılmalı)
-        return ResponseEntity
-                .status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(ApiResponse.error("Bir xeta oluştu: " + ex.getMessage()));
+    public ResponseEntity<ErrorResponse> handleGlobalException(Exception ex,
+                                                               HttpServletRequest request) {
+        log.error("Unhandled exception", ex);
+        return buildError(HttpStatus.INTERNAL_SERVER_ERROR, "Server xetasi", request.getRequestURI(), null);
+    }
+
+    private ResponseEntity<ErrorResponse> buildError(HttpStatus status,
+                                                     String message,
+                                                     String path,
+                                                     List<ErrorResponse.FieldViolation> errors) {
+
+        ErrorResponse body = ErrorResponse.builder()
+                .success(false)
+                .status(status.value())
+                .message(message)
+                .path(path)
+                .timestamp(Instant.now())
+                .errors(errors)
+                .build();
+
+        return ResponseEntity.status(status).body(body);
     }
 }
