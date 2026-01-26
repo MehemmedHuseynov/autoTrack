@@ -15,15 +15,14 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
+import jakarta.servlet.http.HttpServletResponse;
+
 @Configuration
 @RequiredArgsConstructor
 public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
 
-    // =========================
-    // 1) OAuth2 + Swagger + public pages (SESSION LAZIMDIR)
-    // =========================
     @Bean
     @Order(1)
     public SecurityFilterChain oauth2Chain(HttpSecurity http) throws Exception {
@@ -35,20 +34,16 @@ public class SecurityConfig {
                         "/api-docs/**"
                 )
                 .csrf(csrf -> csrf.disable())
-                // OAuth2 üçün SESSION olmalıdır
                 .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
                 .authorizeHttpRequests(auth -> auth
                         .anyRequest().permitAll()
                 )
-                // ❌ loginPage("/login") YOX!
                 .oauth2Login(Customizer.withDefaults());
 
         return http.build();
     }
 
-    // =========================
-    // 2) API (JWT) - STATELESS
-    // =========================
+
     @Bean
     @Order(2)
     public SecurityFilterChain apiChain(HttpSecurity http) throws Exception {
@@ -57,19 +52,28 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
+                        // Hər kəsə açıq olan keçidlər
                         .requestMatchers(
-                                "/api/auth/**"
+                                "/api/auth/login",
+                                "/api/auth/register",
+                                "/api/auth/forgot-password",
+                                "/api/auth/reset-password",
+                                "/api/auth/verify-email"
                         ).permitAll()
+
                         .anyRequest().authenticated()
                 )
+                // Giriş etməyən istifadəçiyə 401 qaytarmaq
+                .exceptionHandling(ex -> ex.authenticationEntryPoint((request, response, authException) -> {
+                    response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                    response.setContentType("application/json");
+                    response.getWriter().write("{\"success\": false, \"status\": 401, \"message\": \"Giris edilmeyib - Unauthorized xetasi!  \"}");
+                }))
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
     }
 
-    // ==============
-    // Beans
-    // ==============
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();

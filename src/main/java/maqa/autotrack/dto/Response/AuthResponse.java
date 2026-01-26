@@ -12,6 +12,6 @@ import lombok.NoArgsConstructor;
 public class AuthResponse {
 
     private String token;
-    private String type = "Bearer"; // Token tipi
+    //private String type = "Bearer"; // Token tipi
     private UserResponse user;
 }

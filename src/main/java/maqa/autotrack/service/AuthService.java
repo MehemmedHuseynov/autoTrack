@@ -144,7 +144,7 @@ public class AuthService {
 
         return AuthResponse.builder()
                 .token(token)
-                .type("Bearer")
+                //.type("Bearer")
                 .user(UserResponse.fromEntity(user))
                 .build();
     }

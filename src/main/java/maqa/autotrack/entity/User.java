@@ -40,7 +40,6 @@ public class User implements UserDetails {
     @Column(length = 20)
     private String phone;
 
-    // *** YENİ: OAuth fieldləri ***
     @Builder.Default
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
@@ -52,7 +51,10 @@ public class User implements UserDetails {
     @Column
     private String imageUrl; // Google profil şəkli
 
-    // Email doğrulama (yalnız LOCAL istifadəçilər üçün)
+    // ✅ YENİ: user-in öz yüklədiyi profil şəkli (MinIO-dan presigned URL)
+    @Column
+    private String profileImageUrl;
+
     @Builder.Default
     @Column(nullable = false)
     private Boolean enabled = false;
@@ -63,7 +65,6 @@ public class User implements UserDetails {
     @Column
     private LocalDateTime verificationCodeExpiry;
 
-    // Şifrə sıfırlama
     @Column(length = 64)
     private String resetToken;
 
@@ -87,7 +88,6 @@ public class User implements UserDetails {
         updatedAt = LocalDateTime.now();
     }
 
-    // Spring Security UserDetails
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
         return List.of(new SimpleGrantedAuthority("ROLE_USER"));
@@ -99,30 +99,21 @@ public class User implements UserDetails {
     }
 
     @Override
-    public boolean isAccountNonExpired() {
-        return true;
-    }
+    public boolean isAccountNonExpired() { return true; }
 
     @Override
-    public boolean isAccountNonLocked() {
-        return true;
-    }
+    public boolean isAccountNonLocked() { return true; }
 
     @Override
-    public boolean isCredentialsNonExpired() {
-        return true;
-    }
+    public boolean isCredentialsNonExpired() { return true; }
 
     @Override
     public boolean isEnabled() {
         return authProvider == AuthProvider.GOOGLE || enabled;
     }
 
-    /**
-     * Qeydiyyat növü
-     */
     public enum AuthProvider {
-        LOCAL,  // Email + Şifrə
-        GOOGLE  // Google OAuth
+        LOCAL,
+        GOOGLE
     }
 }

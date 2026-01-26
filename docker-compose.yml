@@ -1,39 +1,27 @@
-version: '3.8'
-
 services:
   mysql:
     image: mysql:8.0
-    container_name: autotrack-mysql
+    container_name: autotrack-mysql-1
     environment:
-      MYSQL_ROOT_PASSWORD: rootpassword
       MYSQL_DATABASE: autotrack
-      MYSQL_USER: autotrack_user
-      MYSQL_PASSWORD: sased125
+      MYSQL_ROOT_PASSWORD: sased125
     ports:
-      - "3306:3306"
+      - "3307:3306"
     volumes:
-      - mysql-data:/var/lib/mysql
-    networks:
-      - autotrack-network
+      - mysql_data:/var/lib/mysql
 
-  # Uygulamayı da Docker'da çalıştırmak için (opsiyonel)
-  app:
-    build: .
-    container_name: autotrack-app
+  minio:
+    image: minio/minio:latest
+    command: server /data --console-address ":9001"
     environment:
-      DATABASE_URL: jdbc:mysql://mysql:3306/autotrack?useSSL=false&serverTimezone=UTC
-      DATABASE_USERNAME: autotrack_user
-      DATABASE_PASSWORD: sased125
-      JWT_SECRET: myVerySecretKeyForAutoTrackApplicationMinimum512BitsLongForHS512Algorithm
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin123
     ports:
-      - "8080:8080"
-    depends_on:
-      - mysql
-    networks:
-      - autotrack-network
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio_data:/data
 
 volumes:
-  mysql-data:
-
-networks:
-  autotrack-network:
+  mysql_data:
+  minio_data:
